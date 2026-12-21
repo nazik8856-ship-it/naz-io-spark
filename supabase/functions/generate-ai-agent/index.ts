@@ -63,7 +63,7 @@ Required structure (use these EXACT headings verbatim, including the \`**\` mark
 Use these exact headings verbatim, including the ** markers and the trailing colon. Do not renumber, rename, or merge sections.`;
 
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
-const OPENAI_MODEL = "gpt-4o-mini";
+const OPENAI_MODEL = "gpt-6-luna";
 const LOVABLE_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const LOVABLE_MODEL = "google/gemini-3-flash-preview";
 
@@ -321,7 +321,8 @@ Design ONE autonomous AI agent that directly fulfills the request above. Every s
             messages: finalMessages,
             stream: false,
             temperature: 0.5,
-            max_tokens: 2200,
+            // gpt-6-luna is a reasoning model: reasoning off keeps temperature, and its cap is max_completion_tokens.
+            ...(isOpenAI ? { reasoning_effort: "none", max_completion_tokens: 2200 } : { max_tokens: 2200 }),
           }),
           signal: controller.signal,
         });
@@ -341,7 +342,7 @@ Design ONE autonomous AI agent that directly fulfills the request above. Every s
       }
     }
 
-    // Primary: OpenAI gpt-4o-mini. Fallback (on 401/429/5xx/network): Lovable AI Gemini.
+    // Primary: OpenAI gpt-6-luna. Fallback (on 401/429/5xx/network): Lovable AI Gemini.
     let providerUsed: "openai" | "lovable" = "openai";
     let result = await tryProvider("openai");
 

@@ -35,6 +35,7 @@ const PRICES: Record<string, [number, number]> = {
   // Real OpenAI per-1M-token pricing (input, output) — added when the
   // AI-gateway migration switched every function's default provider from
   // the Lovable gateway to a direct OpenAI call.
+  "gpt-6-luna": [0.1, 0.5],
   "gpt-4o-mini": [0.15, 0.6],
   "gpt-4o": [2.5, 10],
   "text-embedding-3-small": [0.02, 0],

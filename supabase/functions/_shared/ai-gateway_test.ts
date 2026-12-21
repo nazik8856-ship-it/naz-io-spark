@@ -11,6 +11,7 @@
 // Run with: deno test --allow-none supabase/functions/_shared/ai-gateway_test.ts
 import {
   callAiGateway,
+  forOpenAiModel,
   resetProviderBreakersForTests,
   isProviderBreakerTrippedForTests,
   recordProviderFailureForTests,
@@ -118,4 +119,14 @@ Deno.test("callAiGateway: a different provider's calls are unaffected by another
     assertEquals(res.status, 200);
   });
   assertEquals(calls, 1, "the lovable provider's breaker must be independent of openai's");
+});
+
+Deno.test("forOpenAiModel turns reasoning off and renames max_tokens for gpt-6-luna only", () => {
+  const luna = forOpenAiModel({ model: "gpt-6-luna", temperature: 0.2, max_tokens: 5 });
+  assertEquals(luna, { reasoning_effort: "none", model: "gpt-6-luna", temperature: 0.2, max_completion_tokens: 5 });
+  assertEquals(forOpenAiModel({ model: "gpt-6-luna", reasoning_effort: "low" }).reasoning_effort, "low");
+  const old = { model: "gpt-4o-mini", temperature: 0.2, max_tokens: 5 };
+  assertEquals(forOpenAiModel(old), old);
+  const gemini = { model: "google/gemini-3-flash-preview", max_tokens: 5 };
+  assertEquals(forOpenAiModel(gemini), gemini);
 });

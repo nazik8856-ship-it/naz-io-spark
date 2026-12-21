@@ -96,7 +96,7 @@ export function buildToolRequest(i: ToolRequestInput): { body: Record<string, un
     return {
       headers,
       body: {
-        model: i.model || "gpt-4o-mini",
+        model: i.model || "gpt-6-luna",
         messages: [
           { role: "system", content: "Follow the instruction exactly and reply in the requested JSON shape." },
           { role: "user", content: instruction },
