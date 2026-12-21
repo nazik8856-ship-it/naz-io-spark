@@ -12,7 +12,7 @@ import { maskedJson } from "../_shared/outbound-guard.ts"; // second: no request
 import { readJson } from "../_shared/input.ts";
 import { createClient } from "../_shared/encrypted-client.ts"; // encrypts stored content (data at rest)
 import { OUT_OF_CREDITS, openIncidentOnce, OUTAGE_SUMMARY, PROVIDER_OUTAGE_KIND } from "../_shared/provider-health.ts";
-import { pickAiGateway, aiGatewayHeaders, type GatewayConfig } from "../_shared/ai-gateway.ts";
+import { pickAiGateway, aiGatewayHeaders, forOpenAiModel, type GatewayConfig } from "../_shared/ai-gateway.ts";
 import { openaiImageModels } from "../_shared/image-models.ts"; // gpt-image-1 was retired 2026-10-23: the list of models to try
 import { checkRateLimit } from "../_shared/rate-limit.ts";
 import { customerFetch } from "../_shared/url-safety.ts"; // data in transit: a model-given image address is fetched like a customer address
@@ -103,7 +103,7 @@ async function verifyImage(gw: GatewayConfig, imageUrl: string, subject: string,
     const res = await fetch(gw.url, {
       method: "POST",
       headers: aiGatewayHeaders(gw),
-      body: maskedJson({
+      body: maskedJson(forOpenAiModel({
         model: gw.model,
         temperature: 0,
         response_format: { type: "json_object" },
@@ -111,7 +111,7 @@ async function verifyImage(gw: GatewayConfig, imageUrl: string, subject: string,
           { type: "text", text: buildVerifyPrompt(subject, ctx) },
           { type: "image_url", image_url: { url: imageUrl } },
         ] }],
-      }),
+      })),
       signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
     });
     if (!res.ok) return { match: null, reason: "" };

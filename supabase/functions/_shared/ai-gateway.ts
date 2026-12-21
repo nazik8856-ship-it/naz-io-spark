@@ -12,11 +12,11 @@ import { fetchWithRetry } from "./fetch-retry.ts";
 import { maskOutbound, maskOutboundText, maskedJson } from "./outbound-guard.ts";
 
 export const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
-export const OPENAI_MODEL = "gpt-4o-mini";
+export const OPENAI_MODEL = "gpt-6-luna";
 // A stronger tier for genuinely hard reasoning tasks (deep analysis, audits,
 // multi-step plans) — mirrors the two-tier MODEL/DEEP_MODEL split several
 // functions already used on the Lovable gateway.
-export const OPENAI_DEEP_MODEL = "gpt-4o";
+export const OPENAI_DEEP_MODEL = "gpt-6-luna";
 export const LOVABLE_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 export const LOVABLE_MODEL = "google/gemini-3-flash-preview";
 
@@ -28,6 +28,21 @@ export function pickAiGateway(): GatewayConfig | null {
   const lovable = Deno.env.get("LOVABLE_API_KEY");
   if (lovable) return { url: LOVABLE_URL, model: LOVABLE_MODEL, deepModel: LOVABLE_MODEL, key: lovable, provider: "lovable" };
   return null;
+}
+
+/**
+ * gpt-6-luna (and other gpt-5+/o-series models) are reasoning models: temperature and
+ * function calling on Chat Completions need reasoning_effort "none", and the token cap
+ * is max_completion_tokens. Bodies for older models pass through unchanged.
+ */
+export function forOpenAiModel(body: Record<string, unknown>): Record<string, unknown> {
+  if (!/^(gpt-[5-9]|o\d)/.test(String(body.model ?? ""))) return body;
+  const out: Record<string, unknown> = { reasoning_effort: "none", ...body };
+  if ("max_tokens" in out) {
+    if (!("max_completion_tokens" in out)) out.max_completion_tokens = out.max_tokens;
+    delete out.max_tokens;
+  }
+  return out;
 }
 
 export function aiGatewayHeaders(cfg: GatewayConfig): Record<string, string> {
@@ -121,7 +136,7 @@ export async function callAiGateway(body: Record<string, unknown>, cfg: GatewayC
       method: "POST",
       headers: aiGatewayHeaders(cfg),
       // Data in transit: a model prompt never carries a provider credential or one of NazAI's own.
-      body: JSON.stringify(maskOutbound(body).value),
+      body: JSON.stringify(maskOutbound(forOpenAiModel(body)).value),
       signal,
     }, { attempts: 3, baseDelayMs: 300 });
     if (res.ok) recordProviderSuccess(cfg.provider);

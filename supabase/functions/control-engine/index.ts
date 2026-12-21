@@ -74,7 +74,7 @@ const corsHeaders = {
 };
 
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL = "gpt-4o-mini";
+const MODEL = "gpt-6-luna";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -1057,6 +1057,8 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: maskedJson({
         model: MODEL,
+        // gpt-6-luna is a reasoning model: function calling and temperature need reasoning off.
+        reasoning_effort: "none",
         temperature: 0.2,
         tools: [CHECK_TOOL],
         tool_choice: { type: "function", function: { name: "check_action" } },

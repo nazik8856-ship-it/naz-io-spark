@@ -20,7 +20,7 @@ import "../_shared/redact-console.ts"; // first: secrets never reach the functio
 import "../_shared/outbound-guard.ts"; // second: no request carries a NazAI credential to a host it does not belong to
 import { readJson } from "../_shared/input.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.116.0";
-import { aiGatewayHeaders, pickAiGateway } from "../_shared/ai-gateway.ts";
+import { aiGatewayHeaders, forOpenAiModel, pickAiGateway } from "../_shared/ai-gateway.ts";
 import { openaiImageModels } from "../_shared/image-models.ts"; // the same models, in the same order, as generate-site-images
 import { areConsequentialSweepsPaused } from "../_shared/consequential-sweep-pause.ts";
 import { CANARY_BRIEF, CANARY_STRUCTURE, judgeGeneration, judgeProbe, type CanaryVerdict } from "../_shared/canary-judge.ts";
@@ -66,7 +66,8 @@ Deno.serve(async (req) => {
     verdict = { ok: false, checks: [{ id: "gateway", ok: false, detail: "no AI gateway key configured" }], failures: ["gateway: no AI gateway key configured"] };
   } else if (mode === "provider") {
     const probes: (Probe & { outOfCredits: boolean })[] = [];
-    probes.push(await probe("chat", gw.url, aiGatewayHeaders(gw), { model: gw.model, messages: [{ role: "user", content: "Reply with OK" }], max_tokens: 3 }, 30_000));
+    const chatProbe = { model: gw.model, messages: [{ role: "user", content: "Reply with OK" }], max_tokens: 3 };
+    probes.push(await probe("chat", gw.url, aiGatewayHeaders(gw), forOpenAiModel(chatProbe), 30_000));
     if (gw.provider === "openai") {
       // The same candidates, in the same order, as generate-site-images: a model the API does not know (400/404) falls through to the next,
       // and only the last answer counts, so a retired first choice does not raise an incident while the generator still works.
