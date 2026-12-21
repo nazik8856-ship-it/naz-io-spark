@@ -125,6 +125,7 @@ export { isProviderBreakerTripped as isProviderBreakerTrippedForTests, recordPro
 
 /** Non-streaming chat completion. Body should already have `model` set (usually cfg.model or cfg.deepModel). */
 export async function callAiGateway(body: Record<string, unknown>, cfg: GatewayConfig, signal?: AbortSignal): Promise<Response> {
+  body = forOpenAiModel(body);
   if (isProviderBreakerTripped(cfg.provider)) {
     return new Response(
       JSON.stringify({ error: { message: `AI provider "${cfg.provider}" is temporarily circuit-broken after repeated failures -- cooling down before the next attempt.` } }),
@@ -136,7 +137,7 @@ export async function callAiGateway(body: Record<string, unknown>, cfg: GatewayC
       method: "POST",
       headers: aiGatewayHeaders(cfg),
       // Data in transit: a model prompt never carries a provider credential or one of NazAI's own.
-      body: JSON.stringify(maskOutbound(forOpenAiModel(body)).value),
+      body: JSON.stringify(maskOutbound(body).value),
       signal,
     }, { attempts: 3, baseDelayMs: 300 });
     if (res.ok) recordProviderSuccess(cfg.provider);
